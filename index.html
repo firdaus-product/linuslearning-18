@@ -1,312 +1,379 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="ms-MY">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Klik & Belajar: Tolak</title>
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
   <style>
-    html{font-size:20px}
-    .shadow-card{box-shadow:0 4px 24px rgba(0,0,0,.08)}
-    .btn{min-width:44px;min-height:44px}
-    .chip,.bead,.item{cursor:pointer;transition:transform .15s, opacity .15s}
-    .chip:hover,.bead:hover,.item:hover{transform:scale(1.06)}
-    .ghost{opacity:.35;text-decoration:line-through}
-    .grid-num button{min-width:3rem;min-height:3rem}
-    .rail{height:16px;border-radius:9999px}
-    .btn-disabled{background:#e5e7eb !important;color:#9ca3af !important;cursor:not-allowed !important;box-shadow:none !important}
+    /* --- UI STYLE (MASTER REFERENCE - TEMA HIJAU) --- */
+    body { 
+        font-family: 'Fredoka', sans-serif; 
+        background-color: #f0fdf4; 
+        background-image: radial-gradient(#86efac 2px, transparent 2px); 
+        background-size: 30px 30px; 
+    }
+    
+    .game-card { 
+        background: white; 
+        border: 4px solid #475569; 
+        box-shadow: 8px 8px 0px #00000020; 
+        border-radius: 1.5rem; 
+        min-height: 600px; 
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        overflow: hidden; 
+    }
+    
+    /* Buttons */
+    .btn-3d { 
+        transition: all 0.1s; 
+        border-bottom-width: 6px; 
+        border-color: rgba(0,0,0,0.2); 
+        transform: translateY(0); 
+        cursor: pointer; 
+        display: inline-block; 
+    }
+    .btn-3d:active:not(:disabled) { transform: translateY(4px); border-bottom-width: 2px; box-shadow: none; }
+    .btn-3d:disabled { opacity: 0.6; cursor: not-allowed; border-bottom-width: 6px; filter: grayscale(100%); }
+
+    /* Animations */
+    .pop-in { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+    
+    /* Activity Specific */
+    .bead { transition: all 0.3s; cursor: pointer; }
+    .bead:hover { transform: scale(1.1); }
+    
+    .basket-btn { transition: all 0.2s; opacity: 1; filter: grayscale(0); }
+    .basket-btn.ghost { opacity: 0.4; filter: grayscale(100%); transform: scale(0.95); }
   </style>
 </head>
-<body class="bg-gray-50 min-h-screen flex flex-col items-center py-4">
+<body class="min-h-screen text-slate-800 pb-10">
 
-  <!-- Info Bar -->
-  <div class="flex items-center gap-3 w-full max-w-3xl px-6 py-4 mb-4 rounded-xl shadow-card bg-yellow-200 text-gray-900 text-2xl font-bold">
-    <span class="text-3xl">ℹ️</span>
-    <span id="infoText" class="flex-1">Klik mana-mana elemen untuk belajar.</span>
-    <button id="speakBtn" class="btn rounded-full bg-yellow-400 hover:bg-yellow-300 focus:outline-none" aria-label="Dengar arahan">🔊</button>
-  </div>
-
-  <!-- Kad Aktiviti -->
-  <div id="activityCard" class="w-full max-w-3xl rounded-2xl shadow-card bg-white p-6 mb-6 min-h-[340px]"></div>
-
-  <!-- Pilih Aktiviti -->
-  <div class="w-full max-w-3xl flex flex-wrap justify-between items-center gap-2">
-    <div class="flex flex-wrap gap-2 flex-1">
-      <button class="btn px-4 py-2 rounded-xl bg-blue-200 hover:bg-blue-300 font-bold transition"  data-activity="0">🧮 Pembilang</button>
-      <button class="btn px-4 py-2 rounded-xl bg-green-200 hover:bg-green-300 font-bold transition" data-activity="1">🟢 Manik</button>
-      <button class="btn px-4 py-2 rounded-xl bg-purple-200 hover:bg-purple-300 font-bold transition" data-activity="2">📖 Cerita</button>
-      <button class="btn px-4 py-2 rounded-xl bg-blue-200 hover:bg-blue-300 font-bold transition"  data-activity="3">🔢 Peta Nombor</button>
-      <button class="btn px-4 py-2 rounded-xl bg-pink-200 hover:bg-pink-300 font-bold transition"  data-activity="4">🧺 Kumpulan</button>
+  <div class="fixed top-4 left-0 right-0 z-50 px-4 pointer-events-none">
+    <div class="max-w-4xl mx-auto bg-green-400 border-4 border-green-600 rounded-full px-6 py-3 shadow-xl flex items-center justify-between pointer-events-auto transform hover:scale-[1.01] transition-transform">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl animate-bounce">📉</span>
+        <span id="info-text" class="text-xl font-bold text-green-900 leading-none mt-1">Klik & Belajar: Tolak</span>
+      </div>
+      <button id="speak-btn" onclick="speakInfo()" class="bg-white hover:bg-green-50 text-green-600 border-2 border-green-200 rounded-full p-2 transition-colors shadow-sm">🔊</button>
     </div>
-    <button id="clearBtn" class="btn px-4 py-2 rounded-xl bg-yellow-300 hover:bg-yellow-400 font-bold transition">Bersih</button>
-    <button id="nextBtn"  class="btn px-4 py-2 rounded-xl bg-green-400  hover:bg-green-500  font-bold transition">Seterusnya</button>
+  </div>
+  <div class="h-24"></div>
+
+  <div class="max-w-6xl mx-auto p-4">
+    
+    <div class="game-card p-8 mb-8">
+        <div id="activity-content" class="w-full relative z-10 flex flex-col items-center justify-center h-full transition-opacity duration-200">
+            <div class="py-10 text-center">
+                <div class="text-8xl mb-6 animate-pulse">➖</div>
+                <h2 class="text-5xl font-bold text-emerald-600 mb-4">Konsep Tolak</h2>
+                <p class="text-2xl text-slate-500 mb-8 font-semibold">Pilih aktiviti untuk bermula.</p>
+                <div class="text-4xl animate-bounce">👇</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white/80 backdrop-blur-sm rounded-3xl shadow-lg p-6 border-2 border-white">
+      <h3 class="text-2xl font-bold text-slate-700 mb-4 text-center">🎮 Pilih Aktiviti</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+        <button onclick="loadActivity(1)" class="btn-3d bg-blue-500 text-white font-bold py-4 px-2 rounded-xl text-lg">🧮 Pembilang</button>
+        <button onclick="loadActivity(2)" class="btn-3d bg-green-500 text-white font-bold py-4 px-2 rounded-xl text-lg">🟢 Manik</button>
+        <button onclick="loadActivity(3)" class="btn-3d bg-purple-500 text-white font-bold py-4 px-2 rounded-xl text-lg">📖 Cerita</button>
+        <button onclick="loadActivity(4)" class="btn-3d bg-blue-500 text-white font-bold py-4 px-2 rounded-xl text-lg">🔢 Peta Nombor</button>
+        <button onclick="loadActivity(5)" class="btn-3d bg-pink-500 text-white font-bold py-4 px-2 rounded-xl text-lg">🧺 Kumpulan</button>
+      </div>
+
+      <div class="flex justify-center gap-4 border-t-2 border-slate-100 pt-6">
+        <button onclick="clearActivity()" class="btn-3d bg-slate-400 text-white font-bold py-2 px-6 rounded-full text-lg">🏠 Menu</button>
+        <button onclick="nextActivity()" class="btn-3d bg-indigo-500 text-white font-bold py-2 px-8 rounded-full text-xl">Seterusnya ➡️</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    /* ====== TTS ringkas ====== */
-    let ttsUnlocked=false, ttsUtter=null, ttsTimer=null;
-    function setInfo(t){ document.getElementById('infoText').textContent=t; }
-    function unlockTTS(){ if(!ttsUnlocked){ ttsUnlocked=true; try{speechSynthesis.cancel()}catch(e){} } }
-    function speak(t){
-      if(!ttsUnlocked || !('speechSynthesis' in window)) return;
-      if(ttsUtter) speechSynthesis.cancel();
-      ttsUtter=new SpeechSynthesisUtterance(t);
-      ttsUtter.lang="ms-MY"; ttsUtter.rate=.9; ttsUtter.pitch=1.05;
-      const v=speechSynthesis.getVoices();
-      const ms=v.find(x=>x.lang==="ms-MY")||v.find(x=>x.lang?.startsWith("ms"));
-      if(ms) ttsUtter.voice=ms;
-      speechSynthesis.speak(ttsUtter);
-      if(ttsTimer) clearInterval(ttsTimer);
-      ttsTimer=setInterval(()=>{ if(speechSynthesis.paused) speechSynthesis.resume(); },1000);
-      ttsUtter.onend=()=>clearInterval(ttsTimer);
+    /* --- STANDARD HELPERS --- */
+    let currentActivity = 0;
+    let ttsEnabled = false;
+    let currentInfo = "Pilih aktiviti untuk mula belajar!";
+    
+    function speak(text) { 
+        if (!ttsEnabled || !('speechSynthesis' in window)) return; 
+        window.speechSynthesis.cancel(); 
+        const u = new SpeechSynthesisUtterance(text); u.lang = 'ms-MY'; u.rate = 0.95; u.pitch = 1.05; 
+        const ms = window.speechSynthesis.getVoices().find(v => v.lang === 'ms-MY' || v.lang?.startsWith('ms')); 
+        if (ms) u.voice = ms; 
+        window.speechSynthesis.speak(u); 
     }
-    document.body.addEventListener('pointerdown', unlockTTS, { once:true });
-    document.getElementById('speakBtn').onclick=()=>{ const a=activities[currentActivity]; speak(a?.speak || 'Klik mana-mana elemen untuk belajar.'); };
+    
+    function setInfo(text) { 
+        currentInfo = text; const infoEl = document.getElementById('info-text'); 
+        infoEl.style.opacity = 0; setTimeout(() => { infoEl.textContent = text; infoEl.style.opacity = 1; }, 200); 
+    }
+    
+    function speakInfo() { 
+        if (!ttsEnabled) { ttsEnabled = true; document.getElementById('speak-btn').classList.add('bg-green-100', 'text-green-600'); } 
+        speak(currentInfo); 
+    }
 
-    /* ====== 5 Aktiviti ====== */
-    const activities=[
-      /* 0) PEMBILANG (dengan disable butang) */
-      {
-        title:"Pembilang",
-        instruction:"Pilih nilai dari 10 turun ke 0. Setiap langkah ke bawah ialah tolak 1.",
-        speak:"Gerakkan pembilang dari sepuluh. Setiap langkah ke bawah ialah tolak satu.",
-        render:(el)=>{
-          const START=10;
-          let current=START;
+    function triggerWin() { confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } }); }
 
-          el.innerHTML=`
-            <div class="text-2xl mb-3 flex items-center gap-2"><span>🧮</span><span>Pembilang Mundur</span></div>
-            <div class="flex items-center gap-4 mb-3">
-              <button id="minus" class="btn px-4 py-2 rounded-xl bg-red-300 hover:bg-red-400 font-bold">−1</button>
-              <div id="counter" class="text-4xl font-extrabold text-blue-700 w-20 text-center">${START}</div>
-              <button id="plus"  class="btn px-4 py-2 rounded-xl bg-green-300 hover:bg-green-400 font-bold">+1</button>
-            </div>
-            <input id="range" type="range" min="0" max="${START}" value="${START}" class="w-full accent-blue-600" />
-            <div class="p-4 mt-4 bg-yellow-50 rounded-xl border border-yellow-200 text-center">
-              <div id="eq" class="text-2xl font-bold text-indigo-700">${START} − 0 = ${START}</div>
-              <div class="text-gray-700 mt-1">Nilai tidak akan melebihi ${START} atau kurang daripada 0.</div>
-            </div>`;
+    /* --- ROUTER --- */
+    function loadActivity(n) {
+      currentActivity = n;
+      const content = document.getElementById('activity-content');
+      content.style.opacity = 0;
+      setTimeout(() => {
+          if (n === 1) setupAct1(content);
+          else if (n === 2) setupAct2(content);
+          else if (n === 3) setupAct3(content);
+          else if (n === 4) setupAct4(content);
+          else if (n === 5) setupAct5(content);
+          content.style.opacity = 1; 
+      }, 200);
+    }
 
-          const btnMinus=el.querySelector('#minus');
-          const btnPlus =el.querySelector('#plus');
+    function clearActivity() {
+        currentActivity = 0;
+        document.getElementById('activity-content').innerHTML = `<div class="py-10 text-center"><div class="text-8xl mb-6 animate-pulse">📉</div><h2 class="text-5xl font-bold text-emerald-600 mb-4">Operasi Tolak</h2><p class="text-2xl text-slate-500 mb-8 font-semibold">Pilih butang di bawah.</p></div>`;
+        setInfo("Pilih aktiviti di bawah.");
+    }
+    function nextActivity() { let next = currentActivity + 1; if (next > 5) next = 1; loadActivity(next); }
 
-          function setDisabledStyles(){
-            // minus disabled at 0
-            if (current<=0){
-              btnMinus.disabled=true;
-              btnMinus.classList.add('btn-disabled');
-            } else {
-              btnMinus.disabled=false;
-              btnMinus.classList.remove('btn-disabled');
-            }
-            // plus disabled at START
-            if (current>=START){
-              btnPlus.disabled=true;
-              btnPlus.classList.add('btn-disabled');
-            } else {
-              btnPlus.disabled=false;
-              btnPlus.classList.remove('btn-disabled');
-            }
-          }
 
-          function refresh(){
-            current = Math.max(0, Math.min(START, current));
-            el.querySelector('#counter').textContent=current;
-            el.querySelector('#range').value=current;
-            const taken = START - current;
-            el.querySelector('#eq').textContent = `${START} − ${taken} = ${current}`;
-            setDisabledStyles();
-            setInfo(`${START} tolak ${taken} menghasilkan ${current}.`);
-          }
+    /* =========================================
+       LOGIK AKTIVITI
+       ========================================= */
 
-          btnMinus.onclick=()=>{ if(current>0){ current -= 1; refresh(); } };
-          btnPlus .onclick=()=>{ if(current<START){ current += 1; refresh(); } };
-          el.querySelector('#range').oninput=(e)=>{ current = +e.target.value; refresh(); };
-          refresh();
-        }
-      },
-
-      /* 1) MANIK */
-      {
-        title:"Manik",
-        instruction:"Klik manik untuk pindahkan ke kanan sebagai 'diambil'.",
-        speak:"Klik manik untuk mengalihkan ke kanan. Itu menunjukkan tolak.",
-        render:(el)=>{
-          const TOTAL=10;
-          el.innerHTML=`
-            <div class="text-2xl mb-3 flex items-center gap-2"><span>🟢</span><span>Manik Tolak (10)</span></div>
-            <div class="mb-2 text-gray-600">Bar kiri = ada. Bar kanan = diambil.</div>
-            <div class="flex items-center gap-3">
-              <div class="flex-1">
-                <div class="rail bg-blue-200 w-full mb-2"></div>
-                <div id="left" class="flex flex-wrap gap-2">
-                  ${Array(TOTAL).fill(0).map(()=>`<span class="bead inline-block w-8 h-8 rounded-full bg-blue-400 shadow-card"></span>`).join('')}
+    /* --- 1. Pembilang Mundur --- */
+    let countVal = 10;
+    const START = 10;
+    
+    function setupAct1(content) {
+        setInfo("Gerakkan pembilang dari 10 ke 0.");
+        countVal = 10;
+        
+        content.innerHTML = `
+            <div class="w-full max-w-2xl text-center">
+                <h3 class="text-3xl font-bold text-blue-600 mb-6">🧮 Pembilang Mundur</h3>
+                
+                <div class="bg-blue-50 border-4 border-blue-200 rounded-3xl p-8 mb-8">
+                    <div class="flex items-center justify-center gap-6 mb-6">
+                        <button onclick="changeCount(-1)" id="btn-minus" class="btn-3d bg-red-500 text-white w-16 h-16 rounded-xl text-3xl font-bold">➖</button>
+                        <div id="counter-display" class="text-8xl font-black text-blue-800 w-32">10</div>
+                        <button onclick="changeCount(1)" id="btn-plus" class="btn-3d bg-green-500 text-white w-16 h-16 rounded-xl text-3xl font-bold" disabled>➕</button>
+                    </div>
+                    
+                    <input type="range" min="0" max="10" value="10" class="w-full h-4 bg-slate-300 rounded-lg appearance-none cursor-pointer accent-blue-600" oninput="sliderChange(this.value)">
                 </div>
-              </div>
-              <div class="flex-1">
-                <div class="rail bg-green-200 w-full mb-2"></div>
-                <div id="right" class="flex flex-wrap gap-2"></div>
-              </div>
+                
+                <div class="bg-yellow-50 border-2 border-yellow-200 rounded-2xl p-4 inline-block min-w-[300px]">
+                    <div id="count-eq" class="text-3xl font-bold text-slate-700">10 − 0 = 10</div>
+                </div>
             </div>
-            <div class="p-4 mt-4 bg-yellow-50 rounded-xl border border-yellow-200 text-center">
-              <div id="beadEq" class="text-2xl font-bold text-blue-700">10 − 0 = 10</div>
-            </div>`;
-          const L=el.querySelector('#left'), R=el.querySelector('#right');
-          function update(){
-            const diambil = R.children.length, tinggal = TOTAL-diambil;
-            el.querySelector('#beadEq').textContent = `${TOTAL} − ${diambil} = ${tinggal}`;
-            setInfo(`Sepuluh tolak ${diambil} menghasilkan ${tinggal}.`);
-          }
-          L.querySelectorAll('.bead').forEach(b=>{
-            b.onclick=()=>{ R.appendChild(b); update(); };
-          });
-          R.addEventListener('click', (e)=>{ if(e.target.classList.contains('bead')){ L.appendChild(e.target); update(); }});
-          update();
+        `;
+    }
+    window.changeCount = function(delta) {
+        const newVal = countVal + delta;
+        if(newVal >= 0 && newVal <= START) {
+            countVal = newVal;
+            updateCounterUI();
         }
-      },
+    }
+    window.sliderChange = function(val) {
+        countVal = parseInt(val);
+        updateCounterUI();
+    }
+    function updateCounterUI() {
+        document.getElementById('counter-display').innerText = countVal;
+        document.querySelector('input[type=range]').value = countVal;
+        
+        const taken = START - countVal;
+        document.getElementById('count-eq').innerText = `${START} − ${taken} = ${countVal}`;
+        
+        document.getElementById('btn-minus').disabled = (countVal === 0);
+        document.getElementById('btn-plus').disabled = (countVal === START);
+        
+        speak(`${START} tolak ${taken} sama dengan ${countVal}`);
+    }
 
-      /* 2) CERITA */
-      {
-        title:"Cerita",
-        instruction:"Tekan 'Seterusnya' untuk melalui cerita tolak langkah demi langkah.",
-        speak:"Tekan seterusnya untuk melihat bagaimana tolak berlaku dalam cerita.",
-        render:(el)=>{
-          const frames=[
-            { txt:"Ada 8 belon.", left:"🎈".repeat(8), take:0 },
-            { txt:"2 belon dibawa pergi.", left:"🎈".repeat(6), take:2 },
-            { txt:"Tinggal 6 belon.", left:"🎈".repeat(6), take:2, final:true }
-          ];
-          let i=0;
-          el.innerHTML=`
-            <div class="text-2xl mb-3 flex items-center gap-2"><span>📖</span><span>Cerita Belon</span></div>
-            <div id="scene" class="text-center">
-              <div id="emoji" class="text-5xl mb-2">🎈🎈🎈🎈🎈🎈🎈🎈</div>
-              <div id="caption" class="text-xl text-gray-700 mb-4">Ada 8 belon.</div>
-              <button id="nextScene" class="btn px-4 py-2 rounded-xl bg-indigo-300 hover:bg-indigo-400 font-bold">Seterusnya</button>
+    /* --- 2. Manik --- */
+    function setupAct2(content) {
+        setInfo("Klik manik untuk pindahkan ke kanan (diambil).");
+        const total = 10;
+        
+        content.innerHTML = `
+            <div class="w-full max-w-4xl text-center">
+                <h3 class="text-3xl font-bold text-green-600 mb-6">🟢 Manik Tolak</h3>
+                
+                <div class="bg-white border-4 border-slate-200 rounded-3xl p-6 mb-8 flex gap-4 items-start min-h-[200px]">
+                    <div class="flex-1 bg-blue-50 rounded-2xl p-4 border-2 border-blue-100 min-h-[150px]">
+                        <div class="text-blue-400 font-bold mb-2 text-sm uppercase">Ada</div>
+                        <div id="rail-left" class="flex flex-wrap gap-2 justify-center">
+                            ${Array(total).fill(0).map(()=>`<div class="bead w-10 h-10 rounded-full bg-blue-500 shadow-md" onclick="moveBead(this, 'right')"></div>`).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 bg-red-50 rounded-2xl p-4 border-2 border-red-100 min-h-[150px]">
+                        <div class="text-red-400 font-bold mb-2 text-sm uppercase">Diambil</div>
+                        <div id="rail-right" class="flex flex-wrap gap-2 justify-center"></div>
+                    </div>
+                </div>
+                
+                <div class="text-3xl font-black text-slate-700 bg-yellow-50 px-8 py-3 rounded-full inline-block border-2 border-yellow-200" id="bead-eq">
+                    10 − 0 = 10
+                </div>
             </div>
-            <div class="p-4 mt-4 bg-yellow-50 rounded-xl border border-yellow-200 text-center">
-              <div id="storyEq" class="text-2xl font-bold text-indigo-700">8 − 0 = 8</div>
-            </div>`;
-          function renderFrame(){
-            const f=frames[i];
-            el.querySelector('#emoji').textContent=f.left;
-            el.querySelector('#caption').textContent=f.txt;
-            el.querySelector('#storyEq').textContent=`8 − ${f.take} = ${8-f.take}`;
-            setInfo(`Lapan tolak ${f.take} menghasilkan ${8-f.take}.`);
-            if(f.final){ el.querySelector('#nextScene').disabled=true; el.querySelector('#nextScene').classList.add('btn-disabled'); }
-          }
-          el.querySelector('#nextScene').onclick=()=>{ if(i<frames.length-1){ i++; renderFrame(); } };
-          renderFrame();
-        }
-      },
+        `;
+    }
+    window.moveBead = function(el, dir) {
+        const target = document.getElementById(dir === 'right' ? 'rail-right' : 'rail-left');
+        target.appendChild(el);
+        
+        // Toggle click direction
+        el.onclick = function() { moveBead(el, dir === 'right' ? 'left' : 'right'); };
+        
+        // Update stats
+        const taken = document.getElementById('rail-right').children.length;
+        const left = 10 - taken;
+        document.getElementById('bead-eq').innerText = `10 − ${taken} = ${left}`;
+        
+        speak(`${10} tolak ${taken} sama dengan ${left}`);
+    }
 
-      /* 3) PETA NOMBOR */
-      {
-        title:"Peta Nombor",
-        instruction:"Pilih A kemudian B. Paparan menunjukkan A − B (A sentiasa ≥ B).",
-        speak:"Pilih dua nombor untuk melihat beza, A tolak B.",
-        render:(el)=>{
-          el.innerHTML=`
-            <div class="text-2xl mb-3 flex items-center gap-2"><span>🔢</span><span>Peta Nombor (0–10)</span></div>
-            <div class="grid-num grid grid-cols-6 gap-2 mb-3">
-              ${Array.from({length:11},(_,n)=>`
-                <button class="px-3 py-2 rounded-xl bg-blue-100 hover:bg-blue-200 font-bold text-xl" data-n="${n}">${n}</button>
-              `).join('')}
-            </div>
-            <div class="p-4 bg-yellow-50 rounded-xl border border-yellow-200 text-center">
-              <div id="mapEq" class="text-2xl font-bold text-blue-700">Pilih A, kemudian B.</div>
-            </div>`;
-          const pick=[];
-          el.querySelectorAll('[data-n]').forEach(b=>{
-            b.onclick=()=>{
-              pick.push(+b.dataset.n);
-              if(pick.length===2){
-                let [A,B]=pick.splice(0,2);
-                if(B>A) [A,B]=[B,A];
-                const R=A-B;
-                el.querySelector('#mapEq').textContent=`${A} − ${B} = ${R}`;
-                setInfo(`${A} tolak ${B} menghasilkan ${R}.`);
-              } else {
-                setInfo(`A dipilih: ${pick[0]}. Pilih nombor kedua sebagai B.`);
-              }
-            };
-          });
-        }
-      },
-
-      /* 4) KUMPULAN */
-      {
-        title:"Kumpulan",
-        instruction:"Setiap bakul ada 4. Klik bakul yang diambil untuk lihat kesan pada jumlah.",
-        speak:"Klik satu bakul untuk diambil. Dua belas tolak empat menunjukkan lapan.",
-        render:(el)=>{
-          const GROUP=4; const TOTAL=12; let diambil=0;
-          el.innerHTML=`
-            <div class="text-2xl mb-3 flex items-center gap-2"><span>🧺</span><span>Kumpulan 4–4</span></div>
-            <div class="grid grid-cols-3 gap-3 mb-4">
-              ${[0,1,2].map(i=>`
-                <button class="item bg-pink-50 border border-pink-200 rounded-xl p-3 text-center" data-basket="${i}">
-                  <div class="text-3xl mb-2">🍓🍓🍓🍓</div>
-                  <div class="text-sm text-pink-700">Bakul ${i+1}</div>
-                </button>
-              `).join('')}
-            </div>
-            <div class="p-4 bg-yellow-50 rounded-xl border border-yellow-200 text-center">
-              <div id="grpEq" class="text-2xl font-bold text-pink-700">12 − 0 = 12</div>
-            </div>`;
-          el.querySelectorAll('[data-basket]').forEach(btn=>{
-            btn.onclick=()=>{
-              const on = btn.classList.toggle('ghost');
-              diambil += on ? GROUP : -GROUP;
-              const tinggal = TOTAL - diambil;
-              el.querySelector('#grpEq').textContent=`${TOTAL} − ${diambil} = ${tinggal}`;
-              setInfo(`Dua belas tolak ${diambil} menghasilkan ${tinggal}.`);
-            };
-          });
-        }
-      }
+    /* --- 3. Cerita --- */
+    let storyIdx = 0;
+    const frames = [
+        { t:"Ada 8 belon.", l:"🎈".repeat(8), tk:0 },
+        { t:"2 belon terbang pergi.", l:"🎈".repeat(6), tk:2 },
+        { t:"Tinggal 6 belon.", l:"🎈".repeat(6), tk:2, end:true }
     ];
-
-    /* ====== State & kawalan ====== */
-    let currentActivity = -1; // tiada aktiviti dipilih pada permulaan
-
-    // Halaman mula: minta pilih aktiviti dahulu
-    function renderWelcome(){
-      const card=document.getElementById('activityCard');
-      card.innerHTML = `
-        <div class="text-center py-16">
-          <div class="text-6xl mb-4">🎯</div>
-          <div class="text-2xl font-bold text-gray-700 mb-2">Pilih Aktiviti untuk Mula Belajar</div>
-          <div class="text-lg text-gray-600">Klik mana-mana butang aktiviti di bawah.</div>
-        </div>`;
-      setInfo("Klik butang aktiviti untuk bermula.");
+    
+    function setupAct3(content) {
+        setInfo("Tekan Seterusnya untuk lihat cerita.");
+        storyIdx = 0;
+        renderFrame(content);
+    }
+    
+    function renderFrame(content) {
+        const f = frames[storyIdx];
+        const eq = `8 − ${f.tk} = ${8-f.tk}`;
+        
+        content.innerHTML = `
+            <div class="w-full max-w-3xl text-center">
+                <h3 class="text-3xl font-bold text-purple-600 mb-6">📖 Cerita Belon</h3>
+                
+                <div class="bg-purple-50 border-4 border-purple-200 rounded-3xl p-10 mb-8 min-h-[300px] flex flex-col items-center justify-center">
+                    <div class="text-6xl mb-6 tracking-widest animate-popIn">${f.l}</div>
+                    <div class="text-2xl font-bold text-purple-900 mb-2">${f.t}</div>
+                    <div class="text-xl text-slate-500 font-mono bg-white px-4 py-1 rounded-lg border border-slate-200">${eq}</div>
+                </div>
+                
+                <button onclick="nextStory()" id="btn-story" class="btn-3d bg-indigo-500 text-white px-8 py-3 rounded-xl font-bold text-xl" ${f.end ? 'disabled' : ''}>
+                    ${f.end ? 'Tamat' : 'Seterusnya ➡️'}
+                </button>
+            </div>
+        `;
+        speak(f.t);
+    }
+    window.nextStory = function() {
+        if(storyIdx < frames.length - 1) {
+            storyIdx++;
+            renderFrame(document.getElementById('activity-content'));
+        }
     }
 
-    function renderActivity(idx){
-      const a=activities[idx];
-      const card=document.getElementById('activityCard');
-      card.innerHTML=''; setInfo(a.instruction); a.render(card);
+    /* --- 4. Peta Nombor --- */
+    let mapPick = [];
+    function setupAct4(content) {
+        setInfo("Pilih nombor A kemudian nombor B.");
+        mapPick = [];
+        
+        content.innerHTML = `
+            <div class="w-full max-w-4xl text-center">
+                <h3 class="text-3xl font-bold text-blue-600 mb-6">🔢 Peta Nombor</h3>
+                <p class="mb-4 text-slate-500">Pilih dua nombor untuk melihat beza.</p>
+                
+                <div class="flex flex-wrap justify-center gap-3 mb-8">
+                    ${Array.from({length:11},(_,i) => `
+                        <button onclick="pickNumMap(${i}, this)" class="btn-3d bg-white text-slate-700 font-bold text-xl w-16 h-16 rounded-xl border-slate-300 hover:bg-blue-50">${i}</button>
+                    `).join('')}
+                </div>
+                
+                <div id="map-res" class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-6 text-2xl font-bold text-blue-800 min-h-[80px] flex items-center justify-center">
+                    Pilih nombor pertama...
+                </div>
+            </div>
+        `;
+    }
+    window.pickNumMap = function(n, btn) {
+        mapPick.push(n);
+        btn.classList.add('bg-blue-500', 'text-white', 'border-blue-600');
+        btn.disabled = true;
+        
+        if(mapPick.length === 1) {
+            document.getElementById('map-res').innerText = `A: ${n}. Pilih nombor kedua (B).`;
+            speak(n);
+        } else if(mapPick.length === 2) {
+            let [a, b] = mapPick;
+            if(b > a) [a, b] = [b, a]; // Ensure positive result
+            const res = a - b;
+            
+            document.getElementById('map-res').innerHTML = `
+                <div>${a} − ${b} = <span class="text-4xl">${res}</span></div>
+            `;
+            speak(`${a} tolak ${b} sama dengan ${res}`);
+            
+            // Reset button
+            setTimeout(() => {
+                 document.getElementById('map-res').innerHTML += `<br><button onclick="setupAct4(document.getElementById('activity-content'))" class="mt-2 text-sm bg-slate-200 px-3 py-1 rounded">Reset</button>`;
+            }, 500);
+        }
     }
 
-    document.querySelectorAll('[data-activity]').forEach(b=>{
-      b.onclick=()=>{ currentActivity=+b.dataset.activity; renderActivity(currentActivity); };
-    });
+    /* --- 5. Kumpulan (Bakul) --- */
+    function setupAct5(content) {
+        setInfo("Klik bakul untuk ambil 4 strawberi sekaligus.");
+        const GROUP = 4;
+        const TOTAL = 12;
+        
+        content.innerHTML = `
+            <div class="w-full max-w-4xl text-center">
+                <h3 class="text-3xl font-bold text-pink-600 mb-6">🧺 Kumpulan 4-4</h3>
+                
+                <div class="flex justify-center gap-6 mb-8">
+                    ${[0,1,2].map(i => `
+                        <button onclick="toggleBasket(this, ${GROUP})" class="basket-btn btn-3d bg-pink-50 border-pink-200 p-6 rounded-2xl flex flex-col items-center group hover:bg-pink-100">
+                            <div class="text-4xl mb-2 group-hover:scale-110 transition-transform">🍓🍓🍓🍓</div>
+                            <div class="text-pink-800 font-bold">Bakul ${i+1}</div>
+                        </button>
+                    `).join('')}
+                </div>
+                
+                <div class="text-3xl font-black text-slate-700 bg-yellow-50 px-8 py-3 rounded-full inline-block border-2 border-yellow-200" id="grp-eq">
+                    12 − 0 = 12
+                </div>
+            </div>
+        `;
+    }
+    window.toggleBasket = function(btn, size) {
+        btn.classList.toggle('ghost');
+        const takenCount = document.querySelectorAll('.basket-btn.ghost').length;
+        const totalTaken = takenCount * size;
+        const left = 12 - totalTaken;
+        
+        document.getElementById('grp-eq').innerText = `12 − ${totalTaken} = ${left}`;
+        speak(`${12} tolak ${totalTaken} sama dengan ${left}`);
+    }
 
-    document.getElementById('clearBtn').onclick=()=>{
-      if (currentActivity===-1) { renderWelcome(); return; }
-      renderActivity(currentActivity);
-    };
-
-    document.getElementById('nextBtn').onclick =()=>{
-      if (currentActivity===-1) { // jika belum pilih, pergi ke aktiviti pertama
-        currentActivity=0; renderActivity(currentActivity); return;
-      }
-      currentActivity=(currentActivity+1)%activities.length;
-      renderActivity(currentActivity);
-    };
-
-    // Mula dengan skrin pemilihan aktiviti
-    renderWelcome();
   </script>
 </body>
 </html>
